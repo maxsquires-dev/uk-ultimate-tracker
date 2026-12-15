@@ -394,8 +394,23 @@ ROUTES[''] = async () => {
         h('select', { onchange: (e) => { st.s = e.target.value; draw(); } }, Object.entries(SORTS).map(([k, [l]]) => h('option', { value: k }, 'Rank by: ' + l))),
         h('select', { onchange: (e) => { st.n = +e.target.value; draw(); } }, [15, 25, 50, 100, 250, 100000].map((n) => h('option', { value: n }, n === 100000 ? 'All players' : 'Top ' + n))));
       draw();
-      return card('Top players right now', 'Quality = how good this season; Standing = how proven over every season we have; Trajectory = points gained or lost per season (3+ seasons). Hover the little line for each year’s score and the change from the year before. Click a name for the full profile.', ctl, tb); })()];
+      return card('Top players right now', 'Quality = how good this season; Standing = how proven over every season we have; Trajectory = points gained or lost per season (3+ seasons). Hover the little line for each year’s score and the change from the year before. Click a name for the full profile.', ctl, tb); })(),
+    await outlookCard()];
 };
+
+
+// 2027 outlook (provisional): quality with selection read as of 2027, other parts carried from 2026
+async function outlookCard() {
+  const D = await getJSON('outlook2027.json').catch(() => null); if (!D) return null;
+  const st = { m: 'All', n: 25, only: false }, tb = h('div');
+  const draw = () => { let L = D.players.filter((p) => (st.m === 'All' || p.match === st.m) && (!st.only || !p.status.startsWith('Maintained')));
+    L = L.slice().sort((a, b) => b.q27 - a.q27).slice(0, st.n);
+    tb.replaceChildren(h('div', { class: 'tscroll' }, table(['#', 'Player', 'Team (2026)', '2026', '2027 outlook', 'Change', 'Status'], L.map((p, i) => ({ go: '#/p/' + enc(p.k), cells: [i + 1, p.n, p.team, f0(p.q26), f0(p.q27), (p.delta > 0 ? '+' : '') + p.delta.toFixed(1), p.status.startsWith('Maintained') ? (p.sel26 !== p.sel27 ? 'GB status fading' : 'Maintained') : p.status.replace('the 2027 GB Mixed Senior ', 'GB ').replace('On GB', 'GB')] })), { num: [0, 3, 4, 5] }))); };
+  const sel = (opts, f) => h('select', { onchange: (e) => { f(e.target.value); draw(); } }, opts.map(([v, l]) => h('option', { value: v }, l)));
+  draw();
+  return card('2027 outlook (provisional)', 'Same Quality recipe, but GB selection is read as of 2027: the 2027 GB Mixed Senior squad (EUC 2027) counts in full, its training squad counts 25% of that, and older GB status fades by a year. Team level, production and role are carried from 2026 because 2027 rosters and results do not exist yet, so for most players this is a holding position, not a forecast. Further years in a selected senior GB squad add 3% each (max 10%) to the selection part. 2028 is not included.',
+    h('div', { class: 'controls' }, sel([['All', 'All players'], ['MMP', 'MMPs'], ['FMP', 'FMPs']], (v) => { st.m = v; }), sel([['25', 'Top 25'], ['50', 'Top 50'], ['100', 'Top 100'], ['100000', 'Everyone']], (v) => { st.n = +v; }), sel([['all', 'Everyone'], ['gb', 'Only players with a 2027 GB squad place']], (v) => { st.only = v === 'gb'; })), tb);
+}
 
 // ---------- players list + compare ----------
 ROUTES.players = async () => {

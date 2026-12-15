@@ -1,6 +1,30 @@
 {
  "updates": [
   {
+   "date": "2026-12-15",
+   "title": "2027 outlook, GB training squads, new team lists",
+   "items": [
+    {
+     "page": "home",
+     "card": "2027 outlook (provisional)",
+     "text": "Player ratings with GB selection read as of 2027: the 2027 GB Mixed Senior squad (EUC 2027) in full, its training squad at 25%. Team, production and role are carried from 2026 until 2027 rosters exist.",
+     "href": "#/"
+    },
+    {
+     "page": "players",
+     "card": "Quality",
+     "text": "GB training squads now count 25% of the squad value (World Games 2022 and beach 2022 training lists added), and each further year in a selected senior GB squad adds 3% to the selection part (max 10%).",
+     "href": "#/players"
+    },
+    {
+     "page": "events",
+     "card": "Team lists",
+     "text": "Added Oxford Nationals 2023, Birmingham 2023 and 2025, and Flyght 2025 and 2026 team lists.",
+     "href": "#/events"
+    }
+   ]
+  },
+  {
    "date": "2026-10-17",
    "title": "Explorer, tournament journeys, churn, GB origins",
    "items": [
