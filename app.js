@@ -373,7 +373,7 @@ ROUTES[''] = async () => {
       return card(`What’s new · ${dl}`, u.title, h('ul', { class: 'wnlist' }, ...u.items.map((it) => h('li', null, h('a', { href: it.href }, it.card || it.page), ' — ', it.text))),
         (w.updates || []).length > 1 ? h('details', { class: 'fmeta' }, h('summary', null, 'Earlier updates'), ...(w.updates || []).slice(1).map((v) => h('div', null, h('b', null, `${v.date} · ${v.title}`), h('ul', { class: 'wnlist' }, ...v.items.map((it) => h('li', null, h('a', { href: it.href }, it.card || it.page), ' — ', it.text)))))) : null); })(),
     h('div', { class: 'home-links' },
-      [['#/players', 'Players', 'Search, open a player’s career, compare players'], ['#/teams', 'Teams', 'One club at a time: honours, results, roster changes, who played when'], ['#/gb', 'GB squads', 'Every GB squad since 2010 and how players came through'],
+      [['#/players', 'Players', 'Search, open a player’s career, compare players'], ['#/teams', 'Teams', 'One club at a time: honours, results, roster changes, who played when'], ['#/gb', 'GB squads', 'Every GB squad since 2010 and how players came through'], ['#/rec', 'Recreational', 'Sessions, leagues, hats, beginners and local events: what’s on, where, and who keeps coming'],
        ['#/events', 'Events', 'Who finished where at each competition, every year'], ['#/trends', 'Trends', 'What’s changing across UK club ultimate'], ['#/moves', 'Moves', 'Where players move, when, and what comes before a move'], ['#/connections', 'Connections', 'Which teams share players, across divisions and seasons']]
         .map(([href, b, s]) => h('a', { href }, h('b', null, b), h('span', null, s)))),
     (() => { const st = { n: 15, s: 'q' }; const tb = h('div'), C = COL();
@@ -2125,6 +2125,67 @@ ROUTES.ib = async (arg) => {
   draw();
   const seg = h('div', { class: 'seg famseg' }, ...['Indoor', 'Beach'].map((f) => h('button', { class: f === st.f ? 'on' : null, onclick: (e) => { st.f = f; seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === e.currentTarget)); draw(); } }, f)));
   return [h('h1', null, 'Beach & Indoor'), h('p', { class: 'sub' }, 'The club game away from grass: UKU indoor qualifiers and nationals, UKU beach nationals, and UK clubs at European and world beach and indoor club events.'), seg, body];
+};
+ROUTES.rec = async () => {
+  const D = await getJSON('rec.json'); const C = COL();
+  const NOW = 2026, CY = D.by_year.filter((r) => r.y <= NOW), L = CY[CY.length - 1] || {};
+  const REG = ['London', 'South East', 'South West', 'East of England', 'East Midlands', 'West Midlands', 'Yorkshire and the Humber', 'North West', 'North East', 'Wales', 'Scotland', 'Northern Ireland'];
+  const st = { reg: '', f: '', typ: '', when: 'all' };
+  const calThis = D.calendar.filter((e) => e.y === NOW).length;
+  const out = [h('h1', null, 'Recreational ultimate'), h('p', { class: 'sub' }, 'Ultimate outside the competitive club season: club sessions, winter and summer leagues, hats, beginners events and local indoor and beach tournaments. None of it counts towards Quality. This page shows what goes on, where, and who keeps coming back.')];
+  out.push(tiles([[`Events in the UKU calendar ${NOW}`, calThis, 'hats, beginners, leagues, local tournaments'], [`People in recorded recreational play ${NOW}`, L.people ?? '—', `${L.attend ?? '—'} attendances`], ['Recreational only', D.rec_only, `of ${D.people} people we see at recreational play, never on a club team in the data`], ['Series with attendance', D.series.length, 'sessions, leagues, hats and beginners events we hold names for']]));
+  // ---- calendar
+  const calBox = h('div'), regBox = h('div'), yrBox = h('div');
+  const pass = (e) => (!st.reg || (st.reg === '?' ? !e.reg : e.reg === st.reg)) && (!st.f || e.f === st.f) && (!st.typ || e.typ === st.typ) && (st.when === 'all' || (st.when === 'up' ? e.d >= new Date().toISOString().slice(0, 10) : e.y === +st.when));
+  const drawCal = () => {
+    const E = D.calendar.filter(pass);
+    const yrs = [...new Set(D.calendar.map((e) => e.y))].filter((y) => y >= 2022 && y <= NOW + 1).sort();
+    const F = D.calendar.filter((e) => (!st.reg || (st.reg === '?' ? !e.reg : e.reg === st.reg)) && (!st.typ || e.typ === st.typ));
+    yrBox.replaceChildren(barChart(yrs.map((y) => ({ x: String(y), g: F.filter((e) => e.y === y && e.f === 'Grass').length, i: F.filter((e) => e.y === y && e.f === 'Indoor').length, b: F.filter((e) => e.y === y && e.f === 'Beach').length })), [{ key: 'g', name: 'Grass', color: C[0] }, { key: 'i', name: 'Indoor', color: C[1] }, { key: 'b', name: 'Beach', color: C[2] }], { W: 520, H: 220 }));
+    const R = D.calendar.filter((e) => (!st.f || e.f === st.f) && (!st.typ || e.typ === st.typ) && (st.when === 'all' || (st.when === 'up' ? e.d >= new Date().toISOString().slice(0, 10) : e.y === +st.when)));
+    regBox.replaceChildren(hbars([...REG.map((r) => ({ label: r, v: R.filter((e) => e.reg === r).length, onclick: () => { st.reg = st.reg === r ? '' : r; sync(); } })), { label: 'Venue not given', v: R.filter((e) => !e.reg).length, color: 'var(--muted, #999)', onclick: () => { st.reg = st.reg === '?' ? '' : '?'; sync(); } }].filter((x) => x.v > 0), { W: 520, labW: 180 }));
+    calBox.replaceChildren(h('p', { class: 'note' }, `${E.length} event${E.length === 1 ? '' : 's'}` + (st.reg ? ' · ' + (st.reg === '?' ? 'venue not given' : st.reg) : '')),
+      table(['Date', 'Event', 'Format', 'Type', 'Region', 'Divisions'], E.slice().sort((a, b) => b.d.localeCompare(a.d)).map((e) => ({ cells: [e.d || e.y, e.url ? h('a', { href: e.url, target: '_blank', rel: 'noopener' }, e.t) : e.t, e.f, e.typ, e.reg || '—', e.cats.replace(/Indoor|Beach|Grass/g, '').replace(/^[,\s]+|[,\s]+$/g, '').replace(/,\s*,/g, ',') || '—'] })), { max: '30rem' }));
+  };
+  const segs = {};
+  const seg = (key, opts) => { const el = h('div', { class: 'seg' }, ...opts.map(([k, l]) => h('button', { class: st[key] === k ? 'on' : null, 'data-k': k, onclick: () => { st[key] = k; sync(); } }, l))); segs[key] = el; return el; };
+  const regSel = h('select', { onchange: (e) => { st.reg = e.target.value; sync(); } }, h('option', { value: '' }, 'All regions'), ...REG.map((r) => h('option', { value: r }, r)), h('option', { value: '?' }, 'Venue not given'));
+  const sync = () => { Object.entries(segs).forEach(([k, el]) => el.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.k === st[k]))); regSel.value = st.reg; drawCal(); };
+  const yrsAll = [...new Set(D.calendar.map((e) => e.y))].sort((a, b) => b - a);
+  out.push(card('What’s on: recreational events in the UKU calendar', 'Every non-championship event UKU lists: hats, beginners events, leagues, development days and local grass, indoor and beach tournaments. The region comes from the venue’s postcode or town; some listings give no venue. Click a region bar to filter. Organisers list events voluntarily, so plenty of local play (weekly pick-up, most club sessions, many indoor leagues) never appears here.',
+    h('div', { class: 'controls' }, regSel, seg('f', [['', 'All formats'], ['Grass', 'Grass'], ['Indoor', 'Indoor'], ['Beach', 'Beach']]), seg('typ', [['', 'All types'], ['Tournament', 'Tournaments'], ['Hat', 'Hats'], ['Beginners', 'Beginners'], ['League', 'Leagues'], ['Development / coaching', 'Development']]),
+      h('select', { onchange: (e) => { st.when = e.target.value; sync(); } }, h('option', { value: 'all' }, 'All years'), h('option', { value: 'up' }, 'Upcoming'), ...yrsAll.map((y) => h('option', { value: String(y) }, String(y))))),
+    h('div', { class: 'grid2' }, h('div', null, h('h3', null, 'Events listed each year'), yrBox), h('div', null, h('h3', null, 'Where they happen'), regBox)), calBox));
+  drawCal();
+  // ---- series with attendance
+  const ser = D.series;
+  const yrs2 = [...new Set(ser.flatMap((s) => s.years.map((y) => y.y)))].filter((y) => y <= NOW).sort();
+  out.push(card('Who comes: sessions, leagues and hats with attendance', 'Series we hold names for (sheets organisers shared, and beginners events with team lists). People = different people that year; attendances = places taken across all sessions or rounds (waitlists and dropouts not counted). Off-season sessions and winter leagues are listed under the year they start.',
+    lineChart(ser.filter((s) => s.years.length > 1).map((s, i) => ({ name: s.label, color: C[i % C.length], pts: s.years.filter((y) => y.y <= NOW).map((y) => ({ x: y.y, y: y.people })) })), { W: 1000, H: 260, xs: yrs2, labels: true }),
+    table(['Series', 'Where', 'Type', 'Year', 'People', 'Attendances', 'Sessions', 'Per session', 'New', 'Back from last year', 'FMP / MMP', 'Also on a club team'],
+      ser.flatMap((s) => s.years.slice().reverse().map((y, j) => ({ cells: [j ? '' : h('b', null, s.label), j ? '' : (s.region || '—'), j ? '' : s.type, y.y, y.people, y.attend, y.sessions, y.avg, y.new, j === s.years.length - 1 ? '—' : y.ret, `${y.fmp} / ${y.mmp}`, Math.round(y.club * 100) + '%'] }))), { num: [3, 4, 5, 6, 7, 8, 9, 11], max: '34rem' })));
+  // ---- people over time
+  out.push(h('div', { class: 'grid2' },
+    card('People in recorded recreational play', 'Different people across all the series above, by year. It grows mostly because we hold more sheets from 2024, not necessarily because more people play.',
+      barChart(CY.map((r) => ({ x: String(r.y), c: r.people - r.rec_only, o: r.rec_only })), [{ key: 'c', name: 'Also on a club team (any year)', color: C[0] }, { key: 'o', name: 'Never on a club team', color: C[3] }], { W: 520, H: 230 })),
+    card('Regulars', 'Most recorded recreational attendances. Click a name for their page.',
+      table(['Player', 'Attendances', 'Where', 'Club too'], D.regulars.map((r) => ({ go: r.page ? '#/p/' + enc(r.k) : null, cells: [r.n, r.total, r.series.map(([l, v]) => `${l} ${v}`).join(' · '), r.club ? 'yes' : 'no'] })), { num: [1], max: '26rem' }))));
+  // ---- link to club
+  const X = D.ex || {};
+  if (X.level) { const imp = (g, o) => (X.improvement || []).find((r) => r.group === g && r.outcome === o) || {};
+    const sg = (v) => v == null ? '—' : (v > 0 ? '+' : '') + v;
+    out.push(card('How it links to club play', 'Compares players in the club season each series feeds into (off-season and winter league count towards the next season). Correlation only: elite sessions are partly trials, so attending and moving up can both come from a player already on the way up. Quality is mostly team-driven, so “improvement” mostly means getting onto a better team.',
+      table(['', 'Player-seasons', 'Mean Quality', 'Change into the season vs similar players'], [['No recreational play', X.level.base.n, X.level.base.mean, '—'], ...X.level.groups.filter((g) => g.group !== 'Beach/indoor club').map((g) => [g.group, g.n, g.mean, sg(imp(g.group, 'Quality').adj)])].map((r) => ({ cells: r })), { num: [1, 2, 3] }),
+      h('ul', { class: 'note' },
+        h('li', null, `Within the same person, attending years average ${sg(X.within?.adj)} Quality against their own non-attending years (${X.within?.people ?? '—'} people).`),
+        h('li', null, `Deep Space sessions: the gain is mostly team level (${sg(imp('Deep Space sessions', 'team level').adj)}); attenders who stayed on the same team did not gain. Reading Elite January shows a gain on the individual part (${sg(imp('Reading Elite Jan', 'individual part').adj)}).`),
+        h('li', null, `KAPOW Winter League: about no change (${sg(imp('KAPOW Winter League', 'Quality').adj)}). Recreational leagues and hats are where ${X.retention?.only_ex ?? '—'} people play who never appear on a club team.`),
+        h('li', null, `Stopping: people who stopped changed ${sg(X.stopping?.stop)} the next season against ${sg(X.stopping?.cont)} for people who kept going (n ${X.stopping?.stop_n} / ${X.stopping?.cont_n}); cause unclear.`)))); }
+  out.push(card('What’s missing', null, h('ul', { class: 'note' },
+    h('li', null, `${D.gaps.calendar_events} recreational events are listed in the UKU calendar; we have team or player lists for very few of them. Indoor and beach recreational tournaments (Pitch Hog, Sicko, Horsham Hippodrome, Copa de Crimbo, A Day on the Beach…) mostly have no teams in the data yet.`),
+    h('li', null, 'Session sheets come from London and Reading only (Deep Space, KAPOW, SYC, Reading). Sheets from other clubs or regions would make the regional picture fair.'),
+    h('li', null, `${D.gaps.no_region} calendar listings give no venue, so their region is unknown.`))));
+  return out;
 };
 ROUTES.trends = async () => {
   const T = await getJSON('trends.json'); const I = await index(); const C = COL(); const out = [h('h1', null, 'Trends'), h('p', { class: 'sub' }, 'What’s changing across UK club ultimate. Each chart comes with a plain reading of what it shows and how far to trust it. Click any bar, point or cell to see the players behind it.')];

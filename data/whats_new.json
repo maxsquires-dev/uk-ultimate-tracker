@@ -2,6 +2,18 @@
  "updates": [
   {
    "date": "2026-12-16",
+   "title": "New Recreational tab",
+   "items": [
+    {
+     "page": "rec",
+     "card": "Recreational ultimate",
+     "text": "A new tab for ultimate outside the club season: every recreational event in the UKU calendar by region, format and type; attendance for the sessions, leagues, hats and beginners events we hold names for; the regulars; and how recreational play links to club Quality.",
+     "href": "#/rec"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-16",
    "title": "Self-reported experience on player pages",
    "items": [
     {
