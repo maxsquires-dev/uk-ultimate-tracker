@@ -21,6 +21,12 @@
      "card": "2027 outlook",
      "text": "The 2027 outlook ranking (now with the GB Mixed and Women senior squads) has moved from the home page to the Players tab.",
      "href": "#/players"
+    },
+    {
+     "page": "players",
+     "card": "Quality",
+     "text": "UK players at overseas clubs: seasons played only abroad now get a Quality (from that club's WUCC, EUCF or USAU Nationals finish), and EUCF places for European teams come from the EUCS standings. Confirmed by Max: Becky Thompson, Helen Thompson, Lucy Barnes, Tessa Jalink and 18 more.",
+     "href": "#/players"
     }
    ]
   },
