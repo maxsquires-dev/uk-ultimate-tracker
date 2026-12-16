@@ -394,8 +394,7 @@ ROUTES[''] = async () => {
         h('select', { onchange: (e) => { st.s = e.target.value; draw(); } }, Object.entries(SORTS).map(([k, [l]]) => h('option', { value: k }, 'Rank by: ' + l))),
         h('select', { onchange: (e) => { st.n = +e.target.value; draw(); } }, [15, 25, 50, 100, 250, 100000].map((n) => h('option', { value: n }, n === 100000 ? 'All players' : 'Top ' + n))));
       draw();
-      return card('Top players right now', 'Quality = how good this season; Standing = how proven over every season we have; Trajectory = points gained or lost per season (3+ seasons). Hover the little line for each year’s score and the change from the year before. Click a name for the full profile.', ctl, tb); })(),
-    await outlookCard()];
+      return card('Top players right now', 'Quality = how good this season; Standing = how proven over every season we have; Trajectory = points gained or lost per season (3+ seasons). Hover the little line for each year’s score and the change from the year before. Click a name for the full profile.', ctl, tb); })()];
 };
 
 
@@ -408,7 +407,7 @@ async function outlookCard() {
     tb.replaceChildren(h('div', { class: 'tscroll' }, table(['#', 'Player', 'Team (2026)', '2026', '2027 outlook', 'Change', 'Status'], L.map((p, i) => ({ go: '#/p/' + enc(p.k), cells: [i + 1, p.n, p.team, f0(p.q26), f0(p.q27), (p.delta > 0 ? '+' : '') + p.delta.toFixed(1), p.status.startsWith('Maintained') ? (p.sel26 !== p.sel27 ? 'GB status fading' : 'Maintained') : p.status.replace(/the 2027 GB (\w+) Senior /, 'GB $1 ').replace('On GB', 'GB')] })), { num: [0, 3, 4, 5] }))); };
   const sel = (opts, f) => h('select', { onchange: (e) => { f(e.target.value); draw(); } }, opts.map(([v, l]) => h('option', { value: v }, l)));
   draw();
-  return card('2027 outlook (provisional)', 'Same Quality recipe, but GB selection is read as of 2027: the 2027 GB Mixed and Women Senior squads (EUC 2027) count in full, its training squad counts 25% of that, and older GB status fades by a year. Team level, production and role are carried from 2026 because 2027 rosters and results do not exist yet, so for most players this is a holding position, not a forecast. Further years in a selected senior GB squad add 3% each (max 10%) to the selection part. 2028 is not included.',
+  return card('2027 outlook (provisional)', 'Same Quality recipe, but GB selection is read as of 2027: the 2027 GB Mixed and Women Senior squads (EUC 2027) count in full, their training squads count 25% of that, and older GB status fades by a year. Team level, production and role are carried from 2026 because 2027 rosters and results do not exist yet, so for most players this is a holding position, not a forecast. Further years in a selected senior GB squad add 3% each (max 10%) to the selection part. 2028 is not included.',
     h('div', { class: 'controls' }, sel([['All', 'All players'], ['MMP', 'MMPs'], ['FMP', 'FMPs']], (v) => { st.m = v; }), sel([['25', 'Top 25'], ['50', 'Top 50'], ['100', 'Top 100'], ['100000', 'Everyone']], (v) => { st.n = +v; }), sel([['all', 'Everyone'], ['gb', 'Only players with a 2027 GB squad place']], (v) => { st.only = v === 'gb'; })), tb);
 }
 
@@ -457,7 +456,7 @@ ROUTES.players = async () => {
     const ds = [[0, 20], [20, 40], [40, 60], [60, 80], [80, 101]].map(([a, b]) => ({ label: a + '–' + Math.min(100, b), F: cur.filter((p) => side(p) === 'F' && p.q >= a && p.q < b).length, M: cur.filter((p) => side(p) === 'M' && p.q >= a && p.q < b).length }));
     return card('FMP vs MMP', `Female-matching vs male-matching players. Hard rule: any women's-division appearance = FMP; open and mixed = MMP; open only = MMP (open only). The rest are a first-name guess, marked as such. ${unk} players can't be placed. Use the FMP / MMP switch in the header to filter every page.`,
       h('div', { class: 'grid2' }, table(['', 'FMP', 'MMP'], rows, { num: [1, 2] }), h('div', null, h('p', { class: 'note' }, 'Players by quality band'), barChart(ds.map((d) => ({ x: d.label, F: d.F, M: d.M })), [{ key: 'F', name: 'FMP', color: C[1] }, { key: 'M', name: 'MMP', color: C[0] }], { W: 460, H: 220 })))); })();
-  wrap.append(h('h1', null, 'Players'), h('p', { class: 'sub' }, 'Every player in the data. Click a name for their full profile, or tick players to compare them.'), ...[mpNote()].filter(Boolean), cmpBox, card(null, null, ctl, list), mpCard);
+  wrap.append(h('h1', null, 'Players'), h('p', { class: 'sub' }, 'Every player in the data. Click a name for their full profile, or tick players to compare them.'), ...[mpNote()].filter(Boolean), cmpBox, card(null, null, ctl, list), await outlookCard(), mpCard);
   return wrap;
 };
 

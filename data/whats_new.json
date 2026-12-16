@@ -15,6 +15,12 @@
      "card": "Results: recreational tournaments",
      "text": "SICKO Beginners and Regurg 2022–26 and the Endzone events (Horsham Hippodrome, CHICHMAS, Spring Showdown, Swindome Sixes, A Day on the Beach) are now team results, with their own event pages.",
      "href": "#/rec"
+    },
+    {
+     "page": "players",
+     "card": "2027 outlook",
+     "text": "The 2027 outlook ranking (now with the GB Mixed and Women senior squads) has moved from the home page to the Players tab.",
+     "href": "#/players"
     }
    ]
   },
