@@ -1,6 +1,18 @@
 {
  "updates": [
   {
+   "date": "2026-12-16",
+   "title": "Self-reported experience on player pages",
+   "items": [
+    {
+     "page": "player",
+     "card": "Self-reported experience",
+     "text": "Players who described their experience on the Deep Space 2025 pre-season sign-up form now show it near the top of their page, labelled self-reported. It is not checked against rosters and never feeds Quality or rankings.",
+     "href": "#/players"
+    }
+   ]
+  },
+  {
    "date": "2026-12-15",
    "title": "2027 outlook, GB training squads, new team lists",
    "items": [
