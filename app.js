@@ -284,7 +284,7 @@ Q.addEventListener('input', async () => {
   const ps = I.players.filter((p) => p.n.toLowerCase().includes(s)).slice(0, 12).map((p) => ['#/p/' + enc(p.k), p.n, (p.t || '') + (p.h ? ' · before 2022' : '')]);
   const ts = I.teams.filter((t) => t.n.toLowerCase().includes(s)).sort((a, b) => (!!a.h - !!b.h) || (b.nr || 0) - (a.nr || 0)).slice(0, 6).map((t) => ['#/t/' + enc(t.id), t.n, t.d + ' team', t]);
   const gs = I.gb.filter((g) => g.n.toLowerCase().includes(s)).slice(0, 4).map((g) => ['#/g/' + enc(g.id), g.n, 'GB squad']);
-  const cs = (I.clubs || []).filter((c) => c.s > 1 && c.n.toLowerCase().includes(s)).slice(0, 3).map((c) => ['#/c/' + enc(c.id), c.n, `club · ${c.s} teams`, { n: c.n }]);
+  const cs = (I.clubs || []).filter((c) => c.s > 1 && c.n.toLowerCase().includes(s)).slice(0, 3).map((c) => ['#/c/' + enc(c.id), c.n, `${c.ind ? 'independent team' : 'club'} · ${c.s} teams`, { n: c.n }]);
   const all = [...cs, ...ts, ...gs, ...ps]; qSel = -1;
   QR.replaceChildren(...(all.length ? all.map(([href, n, sub, t]) => h('a', { href, class: t ? 'withbadge' : null, onclick: () => { QR.hidden = true; Q.value = ''; } }, t ? badge(t, 22) : null, h('span', null, n, h('small', null, sub)))) : [h('div', { class: 'note', style: 'padding:8px' }, 'No match')]));
   QR.hidden = false;
@@ -887,7 +887,8 @@ ROUTES.c = async (id) => {
   S.forEach((s) => { s.lab = s.n + (s.f !== 'Grass' ? ` (${s.f.toLowerCase()})` : '') + ((_nc.get(s.n + '|' + s.f) > 1 || (/aster/.test(s.d) && !/aster/.test(s.n))) ? ` (${s.d})` : ''); });
   const years = Object.keys(c.seasons).map(Number).sort((a, b) => a - b);
   const out = [h('div', { class: 'teamhead' }, badge({ n: c.n, lg: (I.teams.find((t) => t.c === id && t.lg) || {}).lg }, 56), h('h1', null, c.n)), mpNote(),
-    h('p', { class: 'sub' }, `Club · ${S.length} team${S.length === 1 ? '' : 's'} · ${ix.f.join(', ').toLowerCase()} · ${years[0]}–${years[years.length - 1]} · ${P.length} players in the data`),
+    ix.ind ? h('p', { class: 'mpnote' }, 'Independent team, not a club: players from different clubs come together under this name. Results are shown here so the team can be found, but it is not counted as a club.') : null,
+    h('p', { class: 'sub' }, `${ix.ind ? 'Independent team' : 'Club'} · ${S.length} team${S.length === 1 ? '' : 's'} · ${ix.f.join(', ').toLowerCase()} · ${years[0]}–${years[years.length - 1]} · ${P.length} players in the data`),
     h('p', { class: 'note' }, 'A club is the banner over its teams: each team enters events on its own, and the team pages, Quality and team ratings stay exactly as they are. Teams are grouped by name only' + (c.check ? '; the ones marked with a red ring are a name link Max still needs to confirm.' : '.'))];
   if (c.rel) out.push(relLine('Related clubs: ', c.rel));
   if (c.check) out.push(h('p', { class: 'mpnote' }, 'To confirm: ' + c.check.join(', ') + ' grouped here (or kept apart) from the name alone.'));
@@ -2093,7 +2094,7 @@ ROUTES.ib = async (arg) => {
     const cl = (c) => c.id ? h('a', { href: '#/c/' + enc(c.id) }, c.n) : c.n;
     const tl = (id, n) => id ? h('a', { href: '#/t/' + enc(id) }, n) : n;
     const out = [];
-    out.push(tiles([[`Teams ${last}`, (L.Mixed || 0) + (L.Open || 0) + (L.Women || 0), DV.map((d) => `${d} ${L[d] || 0}`).join(' · ')], [`Clubs ${last}`, L.clubs ?? '—', 'with at least one team at a UKU ' + st.f.toLowerCase() + ' event'], [`Events ${last}`, L.events ?? '—', st.f === 'Indoor' ? 'qualifiers and nationals' : 'nationals (spring Open & Women’s, September Mixed)'], ['Team finishes', F.n, `UKU ${st.f.toLowerCase()} events in the data`]]));
+    out.push(tiles([[`Teams ${last}`, (L.Mixed || 0) + (L.Open || 0) + (L.Women || 0), DV.map((d) => `${d} ${L[d] || 0}`).join(' · ')], [`Clubs ${last}`, L.clubs ?? '—', 'with at least one team at a UKU ' + st.f.toLowerCase() + ' event' + (L.ind ? ` (plus ${L.ind} independent team${L.ind === 1 ? '' : 's'})` : '')], [`Events ${last}`, L.events ?? '—', st.f === 'Indoor' ? 'qualifiers and nationals' : 'nationals (spring Open & Women’s, September Mixed)'], ['Team finishes', F.n, `UKU ${st.f.toLowerCase()} events in the data`]]));
     out.push(card('How many teams play', `Distinct teams at UKU ${st.f.toLowerCase()} events each season, by division.` + (st.f === 'Indoor' ? ' The indoor season runs October–March and is named by the year it ends.' : ''),
       barChart(per.map((p) => ({ x: String(p.y), mx: p.Mixed, op: p.Open, wo: p.Women })), [{ key: 'mx', name: 'Mixed', color: C[0] }, { key: 'op', name: 'Open', color: C[1] }, { key: 'wo', name: 'Women', color: C[2] }], { W: 1000, H: 240 })));
     // champions
@@ -2105,7 +2106,7 @@ ROUTES.ib = async (arg) => {
     const box = h('div');
     const val = (c, y) => st.d === 'max' ? c.mx[y] : st.d === 'all' ? c.st[y] : (c.best[y] || {})[st.d];
     const drawT = () => { const R = F.clubs.filter((c) => (!st.q || c.n.toLowerCase().includes(st.q))).map((c) => ({ c, v: val(c, last) })).filter((x) => x.v != null || st.q).sort((a, b) => (b.v ?? -1) - (a.v ?? -1) || a.c.n.localeCompare(b.c.n));
-      box.replaceChildren(table(['#', 'Club / team', `Strength ${last}`, `Strength over time (${S[0]} → ${last})`, `Teams ${last}`, 'Gold', 'Silver', 'Bronze', 'Seasons'], R.map(({ c, v }, i) => ({ go: c.id ? '#/c/' + enc(c.id) : null, cells: [v == null ? '—' : i + 1, h('b', null, c.n), v == null ? '—' : f0(v),
+      box.replaceChildren(table(['#', 'Club / team', `Strength ${last}`, `Strength over time (${S[0]} → ${last})`, `Teams ${last}`, 'Gold', 'Silver', 'Bronze', 'Seasons'], R.map(({ c, v }, i) => ({ go: c.id ? '#/c/' + enc(c.id) : null, cells: [v == null ? '—' : i + 1, h('span', null, h('b', null, c.n), c.ind ? h('span', { class: 'note' }, ' · independent team') : null), v == null ? '—' : f0(v),
         strengthSpark(S.map((y) => [String(y), val(c, String(y))]), S.map(String), c.n, C[0]),
         c.teams[last] ?? '—', c.g || '—', c.s || '—', c.b || '—', c.seasons] })), { num: [0, 2, 4, 5, 6, 7, 8], max: '40rem' })); };
     drawT();
@@ -2164,7 +2165,7 @@ ROUTES.rec = async () => {
   if ((D.rec_events || []).length) {
     const cl = (t) => t.cid ? h('a', { href: '#/c/' + enc(t.cid) }, t.n) : t.n;
     out.push(h('div', { class: 'grid2' },
-      card('Results: recreational tournaments', 'Final standings from the organisers’ published schedule sheets (Endzone Events: Horsham Hippodrome, CHICHMAS, Spring Showdown, Swindome Sixes, A Day on the Beach) and club team sheets for Pitch Hog. Team names as entered; no player lists exist for these events.',
+      card('Results: recreational tournaments', 'Final standings published by the organisers: SICKO Beginners and Regurg (sickofrisbee.co.uk, 2022–26), Endzone Events’ schedule sheets (Horsham Hippodrome, CHICHMAS, Spring Showdown, Swindome Sixes, A Day on the Beach) and club team sheets for Pitch Hog. Team names as entered; no player lists exist for these events.',
         table(['Event', 'Date', 'Format', 'Division', 'Region', 'Teams', 'Winner'], D.rec_events.slice().reverse().map((e) => ({ onclick: () => { st.ev = st.ev === e ? null : e; drawEv(); }, cells: [e.event, e.d, e.f, e.div || '—', e.reg || '—', e.teams.length, (e.teams.find((t) => t[0] === 1) || [])[1] || '—'] })), { num: [5], max: '26rem' }), evBox),
       card('Teams and clubs seen', 'Every team at those events, joined up where the name is clearly an existing club (click it for the club page). Pick-up teams are left out. Region = where they played.',
         table(['Team / club', 'Events', 'Best finish', 'Formats', 'Where'], D.rec_teams.map((t) => ({ go: t.cid ? '#/c/' + enc(t.cid) : null, cells: [cl(t), t.events, t.best ? ord(t.best) : '—', t.f.join(', '), t.reg.join(', ') || '—'] })), { num: [1], max: '30rem' }))));
@@ -2194,7 +2195,7 @@ ROUTES.rec = async () => {
         h('li', null, `KAPOW Winter League: about no change (${sg(imp('KAPOW Winter League', 'Quality').adj)}). Recreational leagues and hats are where ${X.retention?.only_ex ?? '—'} people play who never appear on a club team.`),
         h('li', null, `Stopping: people who stopped changed ${sg(X.stopping?.stop)} the next season against ${sg(X.stopping?.cont)} for people who kept going (n ${X.stopping?.stop_n} / ${X.stopping?.cont_n}); cause unclear.`)))); }
   out.push(card('What’s missing', null, h('ul', { class: 'note' },
-    h('li', null, `${D.gaps.calendar_events} recreational events are listed in the UKU calendar; we have team or player lists for very few of them. Indoor and beach recreational tournaments (Pitch Hog, Sicko, Horsham Hippodrome, Copa de Crimbo, A Day on the Beach…) mostly have no teams in the data yet.`),
+    h('li', null, `${D.gaps.calendar_events} recreational events are listed in the UKU calendar; we have team or player lists for very few of them. Results are in for SICKO and the Endzone events; most other indoor and beach recreational tournaments (Pitch Hog, Copa de Crimbo, Cobra Cup, YIndoors…) have no teams in the data yet.`),
     h('li', null, 'Session sheets come from London and Reading only (Deep Space, KAPOW, SYC, Reading). Sheets from other clubs or regions would make the regional picture fair.'),
     h('li', null, `${D.gaps.no_region} calendar listings give no venue, so their region is unknown.`))));
   return out;
