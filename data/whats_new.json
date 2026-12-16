@@ -2,6 +2,24 @@
  "updates": [
   {
    "date": "2026-12-16",
+   "title": "Teams vs clubs; recreational results",
+   "items": [
+    {
+     "page": "teams",
+     "card": "Teams",
+     "text": "Indoor and beach sides are joined to their club where the name makes it clear (e.g. Caversham Foxes → Caversham, Steal RED → Sheffield Steal). Names with no outdoor club side are now listed as teams, not clubs.",
+     "href": "#/teams"
+    },
+    {
+     "page": "rec",
+     "card": "Results: recreational tournaments",
+     "text": "SICKO Beginners and Regurg 2022–26 and the Endzone events (Horsham Hippodrome, CHICHMAS, Spring Showdown, Swindome Sixes, A Day on the Beach) are now team results, with their own event pages.",
+     "href": "#/rec"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-16",
    "title": "New Recreational tab",
    "items": [
     {

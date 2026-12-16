@@ -284,7 +284,7 @@ Q.addEventListener('input', async () => {
   const ps = I.players.filter((p) => p.n.toLowerCase().includes(s)).slice(0, 12).map((p) => ['#/p/' + enc(p.k), p.n, (p.t || '') + (p.h ? ' · before 2022' : '')]);
   const ts = I.teams.filter((t) => t.n.toLowerCase().includes(s)).sort((a, b) => (!!a.h - !!b.h) || (b.nr || 0) - (a.nr || 0)).slice(0, 6).map((t) => ['#/t/' + enc(t.id), t.n, t.d + ' team', t]);
   const gs = I.gb.filter((g) => g.n.toLowerCase().includes(s)).slice(0, 4).map((g) => ['#/g/' + enc(g.id), g.n, 'GB squad']);
-  const cs = (I.clubs || []).filter((c) => c.s > 1 && c.n.toLowerCase().includes(s)).slice(0, 3).map((c) => ['#/c/' + enc(c.id), c.n, `${c.ind ? 'independent team' : 'club'} · ${c.s} teams`, { n: c.n }]);
+  const cs = (I.clubs || []).filter((c) => c.s > 1 && c.n.toLowerCase().includes(s)).slice(0, 3).map((c) => ['#/c/' + enc(c.id), c.n, `${c.ind ? 'team' : 'club'} · ${c.s} side${c.s === 1 ? '' : 's'}`, { n: c.n }]);
   const all = [...cs, ...ts, ...gs, ...ps]; qSel = -1;
   QR.replaceChildren(...(all.length ? all.map(([href, n, sub, t]) => h('a', { href, class: t ? 'withbadge' : null, onclick: () => { QR.hidden = true; Q.value = ''; } }, t ? badge(t, 22) : null, h('span', null, n, h('small', null, sub)))) : [h('div', { class: 'note', style: 'padding:8px' }, 'No match')]));
   QR.hidden = false;
@@ -887,8 +887,8 @@ ROUTES.c = async (id) => {
   S.forEach((s) => { s.lab = s.n + (s.f !== 'Grass' ? ` (${s.f.toLowerCase()})` : '') + ((_nc.get(s.n + '|' + s.f) > 1 || (/aster/.test(s.d) && !/aster/.test(s.n))) ? ` (${s.d})` : ''); });
   const years = Object.keys(c.seasons).map(Number).sort((a, b) => a - b);
   const out = [h('div', { class: 'teamhead' }, badge({ n: c.n, lg: (I.teams.find((t) => t.c === id && t.lg) || {}).lg }, 56), h('h1', null, c.n)), mpNote(),
-    ix.ind ? h('p', { class: 'mpnote' }, 'Independent team, not a club: players from different clubs come together under this name. Results are shown here so the team can be found, but it is not counted as a club.') : null,
-    h('p', { class: 'sub' }, `${ix.ind ? 'Independent team' : 'Club'} · ${S.length} team${S.length === 1 ? '' : 's'} · ${ix.f.join(', ').toLowerCase()} · ${years[0]}–${years[years.length - 1]} · ${P.length} players in the data`),
+    ix.ind ? h('p', { class: 'mpnote' }, ix.ind === 'uni' ? 'University team: listed as a team, not a club.' : 'Team, not a club: we have not seen it play outdoor club events or joined it to a club, so it is listed as a team in its own right (indoor, beach and recreational teams are often players from several clubs). Tell Max if it belongs to a club.') : null,
+    h('p', { class: 'sub' }, `${ix.ind === 'uni' ? 'University team' : ix.ind ? 'Team' : 'Club'} · ${S.length} ${ix.ind ? 'side' : 'team'}${S.length === 1 ? '' : 's'} · ${ix.f.join(', ').toLowerCase()} · ${years[0]}–${years[years.length - 1]} · ${P.length} players in the data`),
     h('p', { class: 'note' }, 'A club is the banner over its teams: each team enters events on its own, and the team pages, Quality and team ratings stay exactly as they are. Teams are grouped by name only' + (c.check ? '; the ones marked with a red ring are a name link Max still needs to confirm.' : '.'))];
   if (c.rel) out.push(relLine('Related clubs: ', c.rel));
   if (c.check) out.push(h('p', { class: 'mpnote' }, 'To confirm: ' + c.check.join(', ') + ' grouped here (or kept apart) from the name alone.'));
@@ -2094,7 +2094,7 @@ ROUTES.ib = async (arg) => {
     const cl = (c) => c.id ? h('a', { href: '#/c/' + enc(c.id) }, c.n) : c.n;
     const tl = (id, n) => id ? h('a', { href: '#/t/' + enc(id) }, n) : n;
     const out = [];
-    out.push(tiles([[`Teams ${last}`, (L.Mixed || 0) + (L.Open || 0) + (L.Women || 0), DV.map((d) => `${d} ${L[d] || 0}`).join(' · ')], [`Clubs ${last}`, L.clubs ?? '—', 'with at least one team at a UKU ' + st.f.toLowerCase() + ' event' + (L.ind ? ` (plus ${L.ind} independent team${L.ind === 1 ? '' : 's'})` : '')], [`Events ${last}`, L.events ?? '—', st.f === 'Indoor' ? 'qualifiers and nationals' : 'nationals (spring Open & Women’s, September Mixed)'], ['Team finishes', F.n, `UKU ${st.f.toLowerCase()} events in the data`]]));
+    out.push(tiles([[`Teams ${last}`, (L.Mixed || 0) + (L.Open || 0) + (L.Women || 0), DV.map((d) => `${d} ${L[d] || 0}`).join(' · ')], [`Clubs ${last}`, L.clubs ?? '—', 'with at least one team at a UKU ' + st.f.toLowerCase() + ' event' + (L.ind ? ` (plus ${L.ind} team${L.ind === 1 ? '' : 's'} that are not clubs)` : '')], [`Events ${last}`, L.events ?? '—', st.f === 'Indoor' ? 'qualifiers and nationals' : 'nationals (spring Open & Women’s, September Mixed)'], ['Team finishes', F.n, `UKU ${st.f.toLowerCase()} events in the data`]]));
     out.push(card('How many teams play', `Distinct teams at UKU ${st.f.toLowerCase()} events each season, by division.` + (st.f === 'Indoor' ? ' The indoor season runs October–March and is named by the year it ends.' : ''),
       barChart(per.map((p) => ({ x: String(p.y), mx: p.Mixed, op: p.Open, wo: p.Women })), [{ key: 'mx', name: 'Mixed', color: C[0] }, { key: 'op', name: 'Open', color: C[1] }, { key: 'wo', name: 'Women', color: C[2] }], { W: 1000, H: 240 })));
     // champions
@@ -2106,7 +2106,7 @@ ROUTES.ib = async (arg) => {
     const box = h('div');
     const val = (c, y) => st.d === 'max' ? c.mx[y] : st.d === 'all' ? c.st[y] : (c.best[y] || {})[st.d];
     const drawT = () => { const R = F.clubs.filter((c) => (!st.q || c.n.toLowerCase().includes(st.q))).map((c) => ({ c, v: val(c, last) })).filter((x) => x.v != null || st.q).sort((a, b) => (b.v ?? -1) - (a.v ?? -1) || a.c.n.localeCompare(b.c.n));
-      box.replaceChildren(table(['#', 'Club / team', `Strength ${last}`, `Strength over time (${S[0]} → ${last})`, `Teams ${last}`, 'Gold', 'Silver', 'Bronze', 'Seasons'], R.map(({ c, v }, i) => ({ go: c.id ? '#/c/' + enc(c.id) : null, cells: [v == null ? '—' : i + 1, h('span', null, h('b', null, c.n), c.ind ? h('span', { class: 'note' }, ' · independent team') : null), v == null ? '—' : f0(v),
+      box.replaceChildren(table(['#', 'Club / team', `Strength ${last}`, `Strength over time (${S[0]} → ${last})`, `Teams ${last}`, 'Gold', 'Silver', 'Bronze', 'Seasons'], R.map(({ c, v }, i) => ({ go: c.id ? '#/c/' + enc(c.id) : null, cells: [v == null ? '—' : i + 1, h('span', null, h('b', null, c.n), c.ind ? h('span', { class: 'note' }, c.ind === 'uni' ? ' · university team' : ' · team, not a club') : null), v == null ? '—' : f0(v),
         strengthSpark(S.map((y) => [String(y), val(c, String(y))]), S.map(String), c.n, C[0]),
         c.teams[last] ?? '—', c.g || '—', c.s || '—', c.b || '—', c.seasons] })), { num: [0, 2, 4, 5, 6, 7, 8], max: '40rem' })); };
     drawT();
