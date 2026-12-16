@@ -2130,7 +2130,10 @@ ROUTES.rec = async () => {
   const D = await getJSON('rec.json'); const C = COL();
   const NOW = 2026, CY = D.by_year.filter((r) => r.y <= NOW), L = CY[CY.length - 1] || {};
   const REG = ['London', 'South East', 'South West', 'East of England', 'East Midlands', 'West Midlands', 'Yorkshire and the Humber', 'North West', 'North East', 'Wales', 'Scotland', 'Northern Ireland'];
-  const st = { reg: '', f: '', typ: '', when: 'all' };
+  const st = { reg: '', f: '', typ: '', when: 'all', ev: null };
+  const evBox = h('div');
+  const drawEv = () => evBox.replaceChildren(...(st.ev ? [h('h3', null, `${st.ev.event}${st.ev.div ? ' · ' + st.ev.div : ''}`), table(['Finish', 'Team', 'Club'], st.ev.teams.map((t) => ({ go: t[2] ? '#/c/' + enc(t[2]) : null, cells: [t[0] ? ord(t[0]) : '—', t[1], t[3] || '—'] })), { num: [0], max: '22rem' }), h('p', { class: 'note' }, h('a', { href: st.ev.src.startsWith('http') ? st.ev.src : null, target: '_blank', rel: 'noopener' }, st.ev.src.startsWith('http') ? 'Organiser’s schedule sheet' : st.ev.src))] : [h('p', { class: 'note' }, 'Click an event for its full standings.')]));
+  drawEv();
   const calThis = D.calendar.filter((e) => e.y === NOW).length;
   const out = [h('h1', null, 'Recreational ultimate'), h('p', { class: 'sub' }, 'Ultimate outside the competitive club season: club sessions, winter and summer leagues, hats, beginners events and local indoor and beach tournaments. None of it counts towards Quality. This page shows what goes on, where, and who keeps coming back.')];
   out.push(tiles([[`Events in the UKU calendar ${NOW}`, calThis, 'hats, beginners, leagues, local tournaments'], [`People in recorded recreational play ${NOW}`, L.people ?? '—', `${L.attend ?? '—'} attendances`], ['Recreational only', D.rec_only, `of ${D.people} people we see at recreational play, never on a club team in the data`], ['Series with attendance', D.series.length, 'sessions, leagues, hats and beginners events we hold names for']]));
@@ -2157,6 +2160,15 @@ ROUTES.rec = async () => {
       h('select', { onchange: (e) => { st.when = e.target.value; sync(); } }, h('option', { value: 'all' }, 'All years'), h('option', { value: 'up' }, 'Upcoming'), ...yrsAll.map((y) => h('option', { value: String(y) }, String(y))))),
     h('div', { class: 'grid2' }, h('div', null, h('h3', null, 'Events listed each year'), yrBox), h('div', null, h('h3', null, 'Where they happen'), regBox)), calBox));
   drawCal();
+  // ---- teams at recreational tournaments
+  if ((D.rec_events || []).length) {
+    const cl = (t) => t.cid ? h('a', { href: '#/c/' + enc(t.cid) }, t.n) : t.n;
+    out.push(h('div', { class: 'grid2' },
+      card('Results: recreational tournaments', 'Final standings from the organisers’ published schedule sheets (Endzone Events: Horsham Hippodrome, CHICHMAS, Spring Showdown, Swindome Sixes, A Day on the Beach) and club team sheets for Pitch Hog. Team names as entered; no player lists exist for these events.',
+        table(['Event', 'Date', 'Format', 'Division', 'Region', 'Teams', 'Winner'], D.rec_events.slice().reverse().map((e) => ({ onclick: () => { st.ev = st.ev === e ? null : e; drawEv(); }, cells: [e.event, e.d, e.f, e.div || '—', e.reg || '—', e.teams.length, (e.teams.find((t) => t[0] === 1) || [])[1] || '—'] })), { num: [5], max: '26rem' }), evBox),
+      card('Teams and clubs seen', 'Every team at those events, joined up where the name is clearly an existing club (click it for the club page). Pick-up teams are left out. Region = where they played.',
+        table(['Team / club', 'Events', 'Best finish', 'Formats', 'Where'], D.rec_teams.map((t) => ({ go: t.cid ? '#/c/' + enc(t.cid) : null, cells: [cl(t), t.events, t.best ? ord(t.best) : '—', t.f.join(', '), t.reg.join(', ') || '—'] })), { num: [1], max: '30rem' }))));
+  }
   // ---- series with attendance
   const ser = D.series;
   const yrs2 = [...new Set(ser.flatMap((s) => s.years.map((y) => y.y)))].filter((y) => y <= NOW).sort();
