@@ -7,7 +7,7 @@ const CACHE = new Map();
 const VER = ((document.currentScript && document.currentScript.src.match(/[?&]v=(\w+)/)) || [])[1] || '';
 const getJSON = (p) => { if (!CACHE.has(p)) CACHE.set(p, fetch('data/' + p + (VER ? '?v=' + VER : '')).then((r) => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.json(); })); return CACHE.get(p); };
 let IDX = null;
-const index = () => IDX || (IDX = getJSON('index.json'));
+const index = () => IDX || (IDX = getJSON('index.json').then((d) => { (d.players || []).forEach((p) => { if (p.nu) NU.add(p.k); }); return d; }));
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const COL = () => ['--c0', '--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7'].map(css);
 const MEDAL = (p) => p === 1 ? css('--gold') : p === 2 ? css('--silver') : p === 3 ? css('--bronze') : null;
@@ -39,7 +39,9 @@ const NEW_TAG = () => h('span', { class: 'newtag', 'data-tip': JSON.stringify(['
 const card = (title, note, ...kids) => h('section', { class: 'card' }, title ? (() => { const it = typeof title === 'string' ? infoTip(title) : {}; return h('h2', it.class ? { 'data-tip': it['data-tip'], class: 'hasinfo' } : null, title, it.class ? h('span', { class: 'ii' }, ' ⓘ') : null, isNew(title) ? NEW_TAG() : null); })() : null, note ? h('p', { class: 'note' }, note) : null, ...kids);
 const tiles = (items) => h('div', { class: 'tiles' }, items.map(([k, v, s, extra]) => { const it = typeof k === 'string' ? infoTip(k, extra) : {}; return h('div', { class: 'tile' + (it.class ? ' hasinfo' : ''), 'data-tip': it['data-tip'] || null }, h('div', { class: 'k' }, k, it.class ? h('span', { class: 'ii' }, ' ⓘ') : null), h('div', { class: 'v' }, v ?? '—'), s ? h('div', { class: 's' }, s) : null); }));
 const legend = (items) => h('div', { class: 'legend' }, items.map(([t, c, kind]) => h('span', null, h('i', { style: `background:${c};${kind === 'line' ? 'height:2px;vertical-align:3px;width:14px' : ''}${kind === 'dot' ? ';border-radius:50%' : ''}` }), t)));
-const playerLink = (k, n) => h('a', { href: '#/p/' + enc(k) }, n);
+const NU = new Set();   // players with no UK season (marked *)
+const star = (k, n) => NU.has(k) ? n + ' *' : n;
+const playerLink = (k, n) => h('a', { href: '#/p/' + enc(k), title: NU.has(k) ? 'No UK season: seen with UK teams only at international events' : null }, star(k, n));
 const teamLink = (id, n) => id ? h('a', { href: '#/t/' + enc(id) }, n) : n;
 // team badge: the club's own logo when one has been added to site/logos, otherwise a monogram
 const initials = (n) => String(n).replace(/\(.*?\)/g, '').replace(/\b(ultimate|open|women|mixed|club|ufc|the|of|masters)\b/gi, '').split(/[\s-]+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 3).toUpperCase() || String(n)[0];
@@ -389,7 +391,7 @@ ROUTES[''] = async () => {
       const SORTS = { q: ['Quality (this season)', (a, b) => (b.q ?? -1) - (a.q ?? -1)], st: ['Standing (career)', (a, b) => (b.st ?? -1) - (a.st ?? -1)], tr: ['Trajectory (rising fastest)', (a, b) => (b.tr ?? -999) - (a.tr ?? -999)], j: ['Biggest one-year jump', (a, b) => jump(b) - jump(a)] };
       const draw = () => { const L = cur.slice().sort(SORTS[st.s][1]).slice(0, st.n);
         tb.replaceChildren(h('div', { class: 'tscroll' }, table(['#', 'Player', 'Team', 'Division', 'Quality', 'Standing', 'Trajectory', 'Quality over time', 'Biggest jump'], L.map((p, i) => { const j = jump(p), jy = (yoy(p).find((d) => d[1] === j) || [])[0];
-          return { go: '#/p/' + enc(p.k), cells: [i + 1, p.n, p.t, p.d, f0(p.q), f0(p.st), trj(p.tr, p.trt, p.tri), spark(p), j > -999 ? `${j >= 0 ? '+' : ''}${j} (${jy})` : '—'] }; }), { num: [0, 4, 5, 6, 8] }))); };
+          return { go: '#/p/' + enc(p.k), cells: [i + 1, star(p.k, p.n), p.t, p.d, f0(p.q), f0(p.st), trj(p.tr, p.trt, p.tri), spark(p), j > -999 ? `${j >= 0 ? '+' : ''}${j} (${jy})` : '—'] }; }), { num: [0, 4, 5, 6, 8] }))); };
       const ctl = h('div', { class: 'controls' },
         h('select', { onchange: (e) => { st.s = e.target.value; draw(); } }, Object.entries(SORTS).map(([k, [l]]) => h('option', { value: k }, 'Rank by: ' + l))),
         h('select', { onchange: (e) => { st.n = +e.target.value; draw(); } }, [15, 25, 50, 100, 250, 100000].map((n) => h('option', { value: n }, n === 100000 ? 'All players' : 'Top ' + n))));
@@ -404,7 +406,7 @@ async function outlookCard() {
   const st = { m: 'All', n: 25, only: false }, tb = h('div');
   const draw = () => { let L = D.players.filter((p) => (st.m === 'All' || p.match === st.m) && (!st.only || !p.status.startsWith('Maintained')));
     L = L.slice().sort((a, b) => b.q27 - a.q27).slice(0, st.n);
-    tb.replaceChildren(h('div', { class: 'tscroll' }, table(['#', 'Player', 'Team (2026)', '2026', '2027 outlook', 'Change', 'Status'], L.map((p, i) => ({ go: '#/p/' + enc(p.k), cells: [i + 1, p.n, p.team, f0(p.q26), f0(p.q27), (p.delta > 0 ? '+' : '') + p.delta.toFixed(1), p.status.startsWith('Maintained') ? (p.sel26 !== p.sel27 ? 'GB status fading' : 'Maintained') : p.status.replace(/the 2027 GB (\w+) Senior /, 'GB $1 ').replace('On GB', 'GB')] })), { num: [0, 3, 4, 5] }))); };
+    tb.replaceChildren(h('div', { class: 'tscroll' }, table(['#', 'Player', 'Team (2026)', '2026', '2027 outlook', 'Change', 'Status'], L.map((p, i) => ({ go: '#/p/' + enc(p.k), cells: [i + 1, star(p.k, p.n), p.team, f0(p.q26), f0(p.q27), (p.delta > 0 ? '+' : '') + p.delta.toFixed(1), p.status.startsWith('Maintained') ? (p.sel26 !== p.sel27 ? 'GB status fading' : 'Maintained') : p.status.replace(/the 2027 GB (\w+) Senior /, 'GB $1 ').replace('On GB', 'GB')] })), { num: [0, 3, 4, 5] }))); };
   const sel = (opts, f) => h('select', { onchange: (e) => { f(e.target.value); draw(); } }, opts.map(([v, l]) => h('option', { value: v }, l)));
   draw();
   return card('2027 outlook (provisional)', 'Same Quality recipe, but GB selection is read as of 2027: the 2027 GB Mixed and Women Senior squads (EUC 2027) count in full, their training squads count 25% of that, and older GB status fades by a year. Team level, production and role are carried from 2026 because 2027 rosters and results do not exist yet, so for most players this is a holding position, not a forecast. Further years in a selected senior GB squad add 3% each (max 10%) to the selection part. 2028 is not included.',
@@ -423,7 +425,7 @@ ROUTES.players = async () => {
     L = L.slice().sort(st.s === 'q' ? (a, b) => (b.q ?? -1) - (a.q ?? -1) : st.s === 'qr' ? (a, b) => (b.qr ?? -1) - (a.qr ?? -1) : st.s === 'st' ? (a, b) => (b.st ?? -1) - (a.st ?? -1) : st.s === 'tr' ? (a, b) => (b.tr ?? -999) - (a.tr ?? -999) : st.s === 'g' ? (a, b) => (b.g ?? -999) - (a.g ?? -999) : st.s === 'gb' ? (a, b) => b.gb - a.gb : (a, b) => a.n.localeCompare(b.n));
     list.replaceChildren(h('p', { class: 'note' }, `${L.length.toLocaleString()} players` + (L.length > 300 ? ' (first 300 shown)' : '')),
       table(['', 'Player', 'Team (latest)', 'Division', 'Matching', 'Quality', 'Results quality', 'Standing', 'Trajectory', 'GB squads', 'Latest season'], L.slice(0, 300).map((p) => ({ go: '#/p/' + enc(p.k), cells: [
-        h('input', { type: 'checkbox', title: 'Compare', checked: CMP.has(p.k) || null, onclick: (e) => { e.stopPropagation(); CMP.toggle(p.k); drawCmp(); } }), p.n + (p.h ? ' ·' : ''), p.t, p.d, MPL[p.m || ''], f0(p.q), f0(p.qr), f0(p.st), trj(p.tr, p.trt, p.tri), p.gb || '—', p.y] })), { num: [5, 6, 7, 8, 9, 10], max: '42rem' }));
+        h('input', { type: 'checkbox', title: 'Compare', checked: CMP.has(p.k) || null, onclick: (e) => { e.stopPropagation(); CMP.toggle(p.k); drawCmp(); } }), star(p.k, p.n) + (p.h ? ' ·' : ''), p.t, p.d, MPL[p.m || ''], f0(p.q), f0(p.qr), f0(p.st), trj(p.tr, p.trt, p.tri), p.gb || '—', p.y] })), { num: [5, 6, 7, 8, 9, 10], max: '42rem' }));
   };
   const drawCmp = async () => {
     const ks = CMP.list();
@@ -466,7 +468,8 @@ ROUTES.p = async (k) => {
     const m = I.players.filter((x) => w.every((t) => (x.n + ' ' + x.k).toLowerCase().includes(t))).slice(0, 12);
     return card('Player not found', m.length ? null : k, m.length ? h('div', null, h('p', null, 'No profile under “' + k + '”. Did you mean:'), h('ul', null, m.map((x) => h('li', null, h('a', { href: '#/p/' + encodeURIComponent(x.k) }, x.n), x.t ? ' · ' + x.t : '')))) : null); }
   const C = COL(), i = p.info || {};
-  const out = [h('h1', null, p.n), h('p', { class: 'sub' }, [i.latest_teams, i.division, i.latest_season ? 'latest season ' + i.latest_season : null, p.history.length && !p.seasons.length ? 'seen before 2022 only' : null].filter(Boolean).join(' · '),
+  await index();
+  const out = [h('h1', null, star(k, p.n)), ...(NU.has(k) ? [h('p', { class: 'mpnote' }, '* No UK season: we have not seen this player at a UK tour, regionals or nationals, only with UK teams (or as a confirmed UK player) at international events. They are rated, but are not really part of the UK club scene.')] : []), h('p', { class: 'sub' }, [i.latest_teams, i.division, i.latest_season ? 'latest season ' + i.latest_season : null, p.history.length && !p.seasons.length ? 'seen before 2022 only' : null].filter(Boolean).join(' · '),
     ' ', h('button', { onclick: (e) => { CMP.toggle(p.k); e.target.textContent = CMP.has(p.k) ? 'In comparison ✓' : 'Add to comparison'; } }, CMP.has(p.k) ? 'In comparison ✓' : 'Add to comparison'), ' ', h('a', { href: '#/players' }, 'Compare →'))];
   const lastS = p.seasons[p.seasons.length - 1] || {};
   const brk = (s, rs) => [`This player (${s.year || ''}): team ${f0(rs ? s.team_rating_level : s.team_level)}${s.team_credit != null && !rs ? ' → team credit ' + f0(s.team_credit) : ''} · GB selection ${s.selection ?? 0}${s.selection_level ? ' (' + s.selection_level + ')' : ''} · production ${s.production == null ? 'no stats' : f0(s.production)} · role ${s.role == null ? '—' : f0(s.role)}`];

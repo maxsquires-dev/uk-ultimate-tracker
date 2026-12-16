@@ -27,6 +27,18 @@
      "card": "Quality",
      "text": "UK players at overseas clubs: seasons played only abroad now get a Quality (from that club's WUCC, EUCF or USAU Nationals finish), and EUCF places for European teams come from the EUCS standings. Confirmed by Max: Becky Thompson, Helen Thompson, Lucy Barnes, Tessa Jalink and 18 more.",
      "href": "#/players"
+    },
+    {
+     "page": "players",
+     "card": "Quality",
+     "text": "WUCC and EUCF are top tier: every team there now rates at least as high as the UKU Nationals winner (rules/top_tier_events.csv).",
+     "href": "#/players"
+    },
+    {
+     "page": "players",
+     "card": "Players",
+     "text": "* after a name = no UK season: seen with UK teams only at international events (e.g. Conor Belfield, Gaël Ancelin).",
+     "href": "#/players"
     }
    ]
   },
