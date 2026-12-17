@@ -1,6 +1,24 @@
 {
  "updates": [
   {
+   "date": "2026-12-17",
+   "title": "GB Open 2027 squad; pick-ups",
+   "items": [
+    {
+     "page": "gb",
+     "card": "GB EUC Open",
+     "text": "2027 GB Open Senior squad (25 selected, 6 training squad) added; the 2027 outlook now covers all three senior squads.",
+     "href": "#/gb"
+    },
+    {
+     "page": "players",
+     "card": "Every event",
+     "text": "One-tournament pick-ups (e.g. Dublin Gravity players for Iceni at Tom's Tourney) are labelled on player pages.",
+     "href": "#/players"
+    }
+   ]
+  },
+  {
    "date": "2026-12-16",
    "title": "Teams vs clubs; recreational results",
    "items": [
