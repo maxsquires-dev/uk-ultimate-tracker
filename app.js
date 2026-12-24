@@ -487,6 +487,8 @@ ROUTES.p = async (k) => {
     if (seen.size) out.push(h('p', { class: 'sub' }, 'Club' + (seen.size > 1 ? 's' : '') + ': ', ...[...seen].sort((a, b) => d3.max(b[1].ys) - d3.max(a[1].ys)).flatMap(([cid, e], j) => { const ys = [...e.ys].sort(); return [j ? ' · ' : '', h('a', { href: '#/c/' + enc(cid) }, cbi.get(cid).n), ` → ${[...e.ts].join(', ')} (${ys[0] === ys[ys.length - 1] ? ys[0] : ys[0] + '–' + ys[ys.length - 1]})`]; }))); }
   if (!p.info && p.career && p.career.cp != null) out.push(tiles(careerTiles(p)));
   if (!p.info) out.push(h('p', { class: 'mpnote' }, 'Seen only at university, club sessions or hats so far: no Quality score (university and recreational play are not rated). Their activity is below.'));
+  if (p.bg && !(p.self && p.self.length)) out.push(h('div', { class: 'selfrep' }, h('div', { class: 'k' }, 'Background (self-reported)'), h('p', { class: 'note' }, 'What the player said about their own experience, shortened. Not checked against rosters and not used in any rating.'),
+    h('p', { class: 'selfline' }, h('b', null, p.bg.year + ': '), '“' + p.bg.text + '”')));
   if (p.self && p.self.length) out.push(h('div', { class: 'selfrep' }, h('div', { class: 'k' }, 'Self-reported experience'), h('p', { class: 'note' }, 'In their own words, not checked against rosters and not used in Quality or rankings.'),
     ...p.self.map((x) => h('p', { class: 'selfline' }, h('b', null, 'Self-reported on ' + x.source + ': '), '“' + x.text + '”'))));
   if (p.info) out.push(tiles([['Season rating', f0(i.quality), i.profile, brk(lastS, false)], ...careerTiles(p), ['Level (team side)', f0(i.level), 'where they’re trusted to play'], ['Impact (individual)', f0(i.impact), 'what they add there'],
